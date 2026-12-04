@@ -14,11 +14,13 @@ dotenv.load_dotenv(pathlib.Path(__file__).parents[1] / ".env", override=False)
 
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
+from opik.integrations.langchain import OpikTracer, track_langgraph
 from pydantic import BaseModel, Field
 from typing_extensions import TypedDict
 
 from notes import load_notes, search
 
+PROJECT_NAME = "langgraph-wildlife-report-team"
 MODEL = "gpt-4o-mini"
 llm = ChatOpenAI(model=MODEL, temperature=0)
 NOTES = load_notes()
@@ -115,7 +117,10 @@ def build_graph() -> StateGraph:
     return graph
 
 
-app = build_graph().compile()
+# track_langgraph attaches the tracer to the compiled graph: each run becomes one trace
+# with the graph drawing (agent-graph view), one span per node pass and nested llm spans.
+opik_tracer = OpikTracer(project_name=PROJECT_NAME)
+app = track_langgraph(build_graph().compile(), opik_tracer)
 
 
 def main() -> None:
@@ -124,6 +129,8 @@ def main() -> None:
     for i, q in enumerate(result["questions"], 1):
         print(f"  {i}. {q}")
     print(f"\n{result['report']}")
+    # Flush so the short-lived script doesn't exit before the trace is sent.
+    opik_tracer.flush()
 
 
 if __name__ == "__main__":
