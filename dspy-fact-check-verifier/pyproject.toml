@@ -1,0 +1,12 @@
+[project]
+name = "dspy-fact-check-verifier"
+version = "0.1.0"
+description = "A DSPy claim verifier over a fictional island almanac: compiled few-shot demos taught the house verdict format."
+requires-python = ">=3.12"
+dependencies = [
+    "dspy>=3.0",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]

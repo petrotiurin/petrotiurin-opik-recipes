@@ -1,0 +1,20 @@
+[GEO-1] Tessaly Isle lies 140 km off the mainland coast and covers 62 square
+kilometres. Its highest point is Mount Orrin at 418 metres.
+[GEO-2] The island has one harbour, Pell Cove, on the southern shore. Ships
+longer than 40 metres cannot enter because of the shallow channel.
+[HIST-1] The first settlers arrived in 1823 aboard the cutter Marigold and
+founded the village of Dunmere.
+[HIST-2] The lighthouse at Cape Wren was completed in 1871 and automated in
+1964. Its light is visible for 30 kilometres.
+[CLIM-1] Winters are mild: the average January temperature is 7 degrees
+Celsius. Snow falls on Mount Orrin only, roughly twice a year.
+[ECON-1] The main export is smoked eel, sold to mainland markets each spring.
+Tourism is the second largest source of income.
+[ECON-2] The island's ferry sails twice a week, on Tuesdays and Fridays, and
+carries a maximum of 80 passengers.
+[CULT-1] The Lantern Festival is held on the last Saturday of October. Every
+household hangs a paper lantern along the Dunmere seafront.
+[CULT-2] The island's only school, Dunmere Primary, teaches about 45 children
+aged 5 to 11. Older pupils travel to the mainland by ferry.
+[POP-1] The permanent population is 1,200 people, most of whom live in
+Dunmere.

@@ -1,0 +1,24 @@
+{
+  "train": [
+    {"claim": "Tessaly Isle covers 62 square kilometres.", "label": "SUPPORTED", "passage": "GEO-1"},
+    {"claim": "Mount Orrin is the tallest point on the island at 600 metres.", "label": "REFUTED", "passage": "GEO-1"},
+    {"claim": "Tessaly Isle has an airport with daily flights.", "label": "NOT ENOUGH INFO", "passage": "none"},
+    {"claim": "Pell Cove cannot take ships longer than 40 metres.", "label": "SUPPORTED", "passage": "GEO-2"},
+    {"claim": "The ferry sails every day of the week.", "label": "REFUTED", "passage": "ECON-2"},
+    {"claim": "Smoked eel is sold to markets in three different countries.", "label": "NOT ENOUGH INFO", "passage": "none"},
+    {"claim": "The Cape Wren lighthouse was automated in 1964.", "label": "SUPPORTED", "passage": "HIST-2"},
+    {"claim": "The Lantern Festival takes place in November.", "label": "REFUTED", "passage": "CULT-1"},
+    {"claim": "Dunmere Primary has a swimming pool.", "label": "NOT ENOUGH INFO", "passage": "none"}
+  ],
+  "test": [
+    {"claim": "The first settlers reached the island in 1823.", "label": "SUPPORTED", "passage": "HIST-1"},
+    {"claim": "Snow on the island falls only on Mount Orrin.", "label": "SUPPORTED", "passage": "CLIM-1"},
+    {"claim": "About 45 children attend the island's school.", "label": "SUPPORTED", "passage": "CULT-2"},
+    {"claim": "The island has two harbours.", "label": "REFUTED", "passage": "GEO-2"},
+    {"claim": "The lighthouse light can be seen from 50 kilometres away.", "label": "REFUTED", "passage": "HIST-2"},
+    {"claim": "Tourism is the island's largest source of income.", "label": "REFUTED", "passage": "ECON-1"},
+    {"claim": "The island's lighthouse keeper was born in Dunmere.", "label": "NOT ENOUGH INFO", "passage": "none"},
+    {"claim": "The ferry ticket costs 12 euros.", "label": "NOT ENOUGH INFO", "passage": "none"},
+    {"claim": "Winter storms regularly close Pell Cove.", "label": "NOT ENOUGH INFO", "passage": "none"}
+  ]
+}
