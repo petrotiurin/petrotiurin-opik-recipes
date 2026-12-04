@@ -1,0 +1,52 @@
+import { config } from "dotenv";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { run, withTrace } from "@openai/agents";
+import type { AgentInputItem } from "@openai/agents";
+import { triageAgent } from "./agents.js";
+
+// Load the nearest .env (this folder, then the repo root) without overriding the shell.
+const here = dirname(fileURLToPath(import.meta.url));
+for (const p of [resolve(here, "../.env"), resolve(here, "../../.env")]) config({ path: p, override: false });
+
+interface Turn {
+  user: string;
+  expectedAgent: string;
+}
+
+// Scripted conversations; the last one crosses desks on purpose.
+export const CONVERSATIONS: Record<string, Turn[]> = {
+  "housing-swap": [
+    { user: "Hi, I'm Dana Whitfield (S1042). Any single rooms open under $900 a month?", expectedAgent: "Housing Agent" },
+    { user: "Please put in a room change request for BIRCH-214.", expectedAgent: "Housing Agent" },
+  ],
+  "aid-balance": [
+    { user: "I'm Dana Whitfield, S1042. What is the status of my aid and what do I owe?", expectedAgent: "Financial Aid Agent" },
+    { user: "Set me up on a 4 month payment plan please.", expectedAgent: "Financial Aid Agent" },
+  ],
+  "transcript-hold": [
+    { user: "S1042 here. Order an official transcript sent to Northgate Graduate School.", expectedAgent: "Registrar Agent" },
+    { user: "What is that hold about, and can I pay it off in installments?", expectedAgent: "Financial Aid Agent" },
+  ],
+};
+
+async function main() {
+  for (const [name, turns] of Object.entries(CONVERSATIONS)) {
+    const threadId = `${name}-${Math.random().toString(36).slice(2, 8)}`;
+    console.log(`\n=== ${name} (thread ${threadId}) ===`);
+    let history: AgentInputItem[] = [];
+    for (const turn of turns) {
+      console.log(`\nStudent: ${turn.user}`);
+      const result = await withTrace("Campus services turn", () =>
+        run(triageAgent, [...history, { role: "user", content: turn.user }]),
+      );
+      console.log(`${result.lastAgent?.name ?? "?"}: ${result.finalOutput}`);
+      history = result.history;
+    }
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
