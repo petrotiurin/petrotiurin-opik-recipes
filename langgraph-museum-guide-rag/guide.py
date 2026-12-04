@@ -8,6 +8,11 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langgraph.graph import END, START, StateGraph
 from typing_extensions import TypedDict
 
+import opik
+from opik.integrations.langchain import OpikTracer, track_langgraph
+
+PROJECT_NAME = "langgraph-museum-guide-rag"
+
 DOCS_DIR = pathlib.Path(__file__).parent / "docs"
 
 SYSTEM_PROMPT = (
@@ -39,6 +44,9 @@ def build_retriever(k: int = 3) -> Callable[[str], list[str]]:
         load_chunks(), OpenAIEmbeddings(model="text-embedding-3-small")
     )
 
+    # A named tool span: retrieval shows up as "retrieve_sections" with the question in
+    # and the sections out, even if the LangChain retriever run is dropped by the tracer.
+    @opik.track(name="retrieve_sections", type="tool", project_name=PROJECT_NAME)
     def retrieve_sections(question: str) -> list[str]:
         return [d.page_content for d in store.similarity_search(question, k=k)]
 
@@ -63,7 +71,10 @@ def build_graph(retrieve_fn: Callable[[str], list[str]], llm):
     graph.add_edge(START, "retrieve")
     graph.add_edge("retrieve", "generate")
     graph.add_edge("generate", END)
-    return graph.compile()
+    compiled = graph.compile()
+    # track_langgraph attaches an OpikTracer: each invoke() becomes one trace with
+    # retrieve / generate node spans and the ChatOpenAI llm span (tokens, cost) nested inside.
+    return track_langgraph(compiled, OpikTracer(project_name=PROJECT_NAME))
 
 
 def make_app(k: int = 3):

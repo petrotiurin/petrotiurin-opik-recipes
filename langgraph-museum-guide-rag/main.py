@@ -1,4 +1,4 @@
-"""Ask the museum guide a few questions."""
+"""Ask the museum guide a few questions, then score it in two Opik experiments."""
 
 import pathlib
 
@@ -8,7 +8,10 @@ import dotenv
 dotenv.load_dotenv(pathlib.Path(__file__).parents[1] / ".env", override=False)
 dotenv.load_dotenv(override=False)
 
-from guide import make_app
+import opik
+
+from evals import run_all
+from guide import PROJECT_NAME, make_app
 
 QUESTIONS = [
     "When does the museum close on Thursdays, and is there a late opening?",
@@ -23,6 +26,9 @@ def main() -> None:
     for question in QUESTIONS:
         result = app.invoke({"question": question})
         print(f"Q: {question}\nA: {result['answer']}\n")
+    run_all()
+    # Traces and experiment results are sent in the background; flush before the process exits.
+    opik.flush_tracker()
 
 
 if __name__ == "__main__":
