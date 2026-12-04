@@ -1,0 +1,8 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+uv.lock
+# Generated illustrations are output; the run recreates them
+output/
