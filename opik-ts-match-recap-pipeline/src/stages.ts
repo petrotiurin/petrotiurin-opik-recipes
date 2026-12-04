@@ -27,7 +27,7 @@ ${match.home.name} ${match.home.score} - ${match.away.score} ${match.away.name}
 Events:
 ${events}
 
-Write the recap in at most ${match.maxWords} words.`;
+Write a recap of two to three sentences.`;
   return [
     { role: "system", content: DRAFT_SYSTEM },
     { role: "user", content: user },

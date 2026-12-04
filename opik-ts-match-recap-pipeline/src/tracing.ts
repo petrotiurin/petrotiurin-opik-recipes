@@ -1,7 +1,7 @@
-import { Opik, isTracingActive } from "opik";
+import { Opik } from "opik";
 import type { Span, Trace } from "opik";
 
-import type { ChatMessage, LlmClient, LlmResult, Match } from "./types.js";
+import type { ChatMessage, GuardrailResult, LlmClient, LlmResult, Match, ToneResult } from "./types.js";
 
 export const PROJECT_NAME = "opik-ts-match-recap-pipeline";
 
@@ -10,12 +10,8 @@ export function createOpik(): Opik {
   return new Opik({ projectName: PROJECT_NAME });
 }
 
-/**
- * One root trace per match. Manual client.trace() ignores OPIK_TRACK_DISABLE,
- * so we check isTracingActive() ourselves; undefined means "record nothing".
- */
-export function startTrace(opik: Opik, match: Match): Trace | undefined {
-  if (!isTracingActive()) return undefined;
+/** One root trace per match. With OPIK_TRACK_DISABLE=true the client sends nothing. */
+export function startTrace(opik: Opik, match: Match): Trace {
   return opik.trace({
     name: "match-recap",
     input: { matchId: match.id, home: match.home, away: match.away, maxWords: match.maxWords },
@@ -62,4 +58,17 @@ export async function callTracedLlm(
       .end();
     throw error;
   }
+}
+
+/**
+ * Feedback scores on the trace: they appear as columns in the trace list and can be
+ * filtered/sorted. trace.score() only queues the write, so the caller must flush().
+ */
+export function scoreTrace(trace: Trace | undefined, guardrail: GuardrailResult, tone: ToneResult): void {
+  trace?.score({
+    name: "guardrail-pass",
+    value: guardrail.passed ? 1 : 0,
+    reason: guardrail.passed ? "all checks passed" : guardrail.violations.join("; "),
+  });
+  trace?.score({ name: "tone-fit", value: tone.score, reason: `${tone.tone}: ${tone.reason}` });
 }

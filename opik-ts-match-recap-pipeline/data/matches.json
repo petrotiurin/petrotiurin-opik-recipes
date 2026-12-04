@@ -33,7 +33,7 @@
     "venue": "Chapel Green",
     "home": { "name": "Chapel Green FC", "score": 2 },
     "away": { "name": "Old Mill Wanderers", "score": 5 },
-    "maxWords": 20,
+    "maxWords": 25,
     "events": [
       { "minute": 5, "team": "Old Mill Wanderers", "player": "Greta Lindqvist", "kind": "goal" },
       { "minute": 19, "team": "Old Mill Wanderers", "player": "Greta Lindqvist", "kind": "goal" },

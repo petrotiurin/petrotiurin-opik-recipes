@@ -8,7 +8,7 @@ import {
   checkRecap,
   parseTone,
 } from "./stages.js";
-import { callTracedLlm } from "./tracing.js";
+import { callTracedLlm, scoreTrace } from "./tracing.js";
 import type { GuardrailResult, LlmClient, Match, ToneResult } from "./types.js";
 
 export interface RecapResult {
@@ -45,6 +45,8 @@ export async function recapMatch(
 
   const toneRaw = await callTracedLlm(trace, "tone-check", llm, TONE_MODEL, buildToneMessages(recap));
   const tone = parseTone(toneRaw.text);
+
+  scoreTrace(trace, guardrail, tone);
 
   // Close the root trace with the final answer and a tag you can filter on in the trace list.
   trace
