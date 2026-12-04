@@ -53,3 +53,13 @@ def test_synthesize_audio_joins_segments(tmp_path, monkeypatch):
     n = pipeline.synthesize_audio([("a", "nova", "hi"), ("b", "onyx", "yo")], out)
     assert out.read_bytes() == b"hiyo" and n == 4
 
+
+def test_transcribe_returns_text_and_tolerates_disabled_tracking(tmp_path, monkeypatch):
+    usage = type("U", (), {"input_tokens": 5, "output_tokens": 2, "total_tokens": 7})
+    class T:
+        @staticmethod
+        def create(**kw):
+            return type("R", (), {"text": "hello", "usage": usage})
+    monkeypatch.setattr(pipeline, "get_client", lambda: type("C", (), {"audio": type("A", (), {"transcriptions": T})}))
+    f = tmp_path / "a.mp3"; f.write_bytes(b"x")
+    assert pipeline.transcribe(f) == "hello"

@@ -21,7 +21,7 @@ The audio is generated on every run, so nothing binary is committed.
 Open the **whisper-ski-patrol-radio** project. After one `main.py` run there are two traces named `radio-log-pipeline`, one per log. Open either one:
 
 - The trace has an attachment, `saturday-morning.mp3` (about 880 KB) or `sunday-afternoon.mp3` (about 780 KB). Play it in the trace panel: that is exactly what the transcriber heard.
-- The span tree shows `synthesize-audio` (a tool span) with one `audio.speech.create` llm span per radio turn (6 or 7 of them, model `gpt-4o-mini-tts`, cost filled in), then `transcribe` (tool span, the transcript is its output; no usage or cost), then `extract-incidents` wrapping the `chat_completion_create` call for `gpt-4o-mini`.
+- The span tree shows `synthesize-audio` (a tool span) with one `audio.speech.create` llm span per radio turn (6 or 7 of them, model `gpt-4o-mini-tts`, cost filled in), then `transcribe` (llm span, model `gpt-4o-mini-transcribe`, audio-token usage and cost), then `extract-incidents` wrapping the `chat_completion_create` call for `gpt-4o-mini`.
 - Read `transcribe`'s output next to the audio, then `extract-incidents`'s output next to the transcript, and you can tell in seconds whether the ears or the brain got it wrong.
 
 `evaluate.py` adds a test suite named `ski-patrol-incident-suite`, and each run shows up as an experiment on its dataset. In the verified run both items passed, 6/6 judge verdicts per assertion (2 items x 3 runs), pass rate 100%. The suite also produces `evaluation_task` traces in the same project: 6 per run (2 items x 3 runs), each with the extraction call and the judge call inside. The judge did not flake in this run; the 3-run majority is there for the runs where it does.
@@ -40,11 +40,21 @@ Offline tests: `env -u OPENAI_API_KEY OPIK_TRACK_DISABLE=true uv run pytest`. `O
 ## Poke around
 
 - Edit a turn in `logs.py` so dispatch only says "I'll look into a snowmobile" and see whether the resource list still includes it; the second assertion is about exactly that.
-- Swap `TRANSCRIBE_MODEL` for `whisper-1` and compare the `transcribe` span's output.
+- Swap `TRANSCRIBE_MODEL` for `whisper-1` and compare the `transcribe` span's output, and note that it reports no token usage.
 - Change `runs_per_item` in `evaluate.py` to 1 and run the suite a few times; compare how stable the verdicts are with and without the execution policy.
 - Delete the sentence about "requested and never confirmed" in `EXTRACT_PROMPT` and run the suite.
 
 ## Gotchas we hit
+
+**The `transcribe` span shows no tokens and no cost.**
+`track_openai` wraps chat completions and text-to-speech (`audio.speech.create` spans have usage and cost), but not `audio.transcriptions.create`, so the call was only covered by the plain `@opik.track` span. Fix: make the function an llm span and report usage yourself, asking for `response_format="json"` so the response carries `usage`:
+
+```python
+@opik.track(name="transcribe", type="llm", project_name=PROJECT)
+def transcribe(path): ...
+    opik_context.update_current_span(model="gpt-4o-mini-transcribe", provider="openai",
+        usage={"prompt_tokens": u.input_tokens, "completion_tokens": u.output_tokens, "total_tokens": u.total_tokens})
+```
 
 **`OpenAIError: Missing credentials` when importing the module in tests.**
 Building `track_openai(OpenAI())` at import time needs a key. The client is created lazily in `get_client()` instead, so tests can import and stub it with no key.

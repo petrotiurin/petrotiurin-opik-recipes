@@ -52,12 +52,25 @@ def synthesize_audio(turns: list[tuple[str, str, str]], path: Path) -> int:
     return len(audio)
 
 
-@opik.track(name="transcribe", type="tool", project_name=PROJECT)
+# track_openai does not wrap audio.transcriptions, so this is a hand-built llm span: without
+# model/provider/usage it would show as a plain span with no tokens and no cost.
+@opik.track(name="transcribe", type="llm", project_name=PROJECT)
 def transcribe(path: Path) -> str:
     with path.open("rb") as f:
-        return get_client().audio.transcriptions.create(
-            model=TRANSCRIBE_MODEL, file=f, response_format="text"
+        response = get_client().audio.transcriptions.create(
+            model=TRANSCRIBE_MODEL, file=f, response_format="json"
         )
+    usage = response.usage  # token-billed models report audio input / text output tokens
+    opik_context.update_current_span(
+        model=TRANSCRIBE_MODEL,
+        provider="openai",
+        usage={
+            "prompt_tokens": usage.input_tokens,
+            "completion_tokens": usage.output_tokens,
+            "total_tokens": usage.total_tokens,
+        },
+    )
+    return response.text
 
 
 def parse_incidents(raw: str) -> list[dict]:
