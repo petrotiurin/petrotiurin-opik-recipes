@@ -5,6 +5,8 @@ description = "Pydantic AI agent that turns messy emails into typed calendar eve
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "logfire>=6.1.0",
+    "opik>=2.4.7",
     "pydantic-ai>=2.31.1",
     "python-dotenv>=1.2.3",
 ]
