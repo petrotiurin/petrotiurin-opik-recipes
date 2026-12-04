@@ -1,0 +1,14 @@
+[project]
+name = "smolagents-weather-station-analyst"
+version = "0.1.0"
+description = "smolagents CodeAgent that answers questions about a weather-station CSV by writing pandas code"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=1.0",
+    "pandas>=2.2",
+    "python-dotenv>=1.0",
+    "smolagents[openai]>=1.20",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
