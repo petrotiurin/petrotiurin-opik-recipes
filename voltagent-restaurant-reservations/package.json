@@ -1,0 +1,26 @@
+{
+  "name": "voltagent-restaurant-reservations",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A VoltAgent reservation assistant for a fictional restaurant group, traced to Opik over OpenTelemetry.",
+  "type": "module",
+  "engines": { "node": ">=20.19.0" },
+  "scripts": {
+    "demo": "tsx src/demo.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.205.0",
+    "@opentelemetry/sdk-trace-base": "^2.0.0",
+    "@voltagent/core": "^2.11.0",
+    "dotenv": "^17.2.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
