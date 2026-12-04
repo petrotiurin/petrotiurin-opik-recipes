@@ -1,0 +1,27 @@
+name: food-bank-n8n
+
+services:
+  n8n:
+    build: .
+    container_name: food-bank-n8n-food-bank
+    ports:
+      - "5678:5678"
+    # Lets the container reach an Opik running on the host (Linux needs this line).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # Opik integration: spans are exported over OTLP. setup.sh derives the
+      # endpoint and headers (workspace, optional API key, project name) from
+      # your OPIK_* variables, so no key is stored in this file.
+      OTEL_EXPORTER_OTLP_ENDPOINT: "${OTEL_EXPORTER_OTLP_ENDPOINT}"
+      OTEL_EXPORTER_OTLP_HEADERS: "${OTEL_EXPORTER_OTLP_HEADERS}"
+      N8N_OTEL_SERVICE_NAME: "n8n-food-bank-volunteers"
+
+      N8N_SECURE_COOKIE: "false"
+      N8N_RUNNERS_ENABLED: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:
