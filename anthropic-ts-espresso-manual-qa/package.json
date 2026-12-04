@@ -1,0 +1,25 @@
+{
+  "name": "anthropic-ts-espresso-manual-qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Cited Q&A over an espresso-machine manual with the Anthropic TypeScript SDK",
+  "scripts": {
+    "demo": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
