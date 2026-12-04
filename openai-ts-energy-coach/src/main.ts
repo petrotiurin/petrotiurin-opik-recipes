@@ -1,12 +1,16 @@
 import { config } from "dotenv";
 import { createInterface } from "node:readline/promises";
 import OpenAI from "openai";
+import { Opik } from "opik";
 import { EnergyCoach } from "./coach.js";
 
 // Load the nearest .env (this folder, then the repo root) without overriding the shell.
 config({ path: [".env", "../.env"], override: false, quiet: true });
 
 const openai = new OpenAI();
+// Every trace goes to this project. Pinned in code because a shared Opik config may name
+// another default project, and traces would silently land there.
+const opik = new Opik({ projectName: "openai-ts-energy-coach" });
 
 // Two scripted conversations so the demo runs with no typing.
 const DEMO: Record<string, { household: string; turns: string[] }> = {
@@ -31,7 +35,7 @@ const DEMO: Record<string, { household: string; turns: string[] }> = {
 async function runDemo(): Promise<void> {
   for (const [conversationId, { household, turns }] of Object.entries(DEMO)) {
     console.log(`\n=== Conversation: ${conversationId} ===`);
-    const coach = new EnergyCoach(conversationId, household, openai);
+    const coach = new EnergyCoach(conversationId, household, openai, opik);
     for (const userMessage of turns) {
       console.log(`\nYou:    ${userMessage}`);
       const { reply } = await coach.answer(userMessage);
@@ -41,7 +45,7 @@ async function runDemo(): Promise<void> {
 }
 
 async function runInteractive(): Promise<void> {
-  const coach = new EnergyCoach(`interactive-${Date.now().toString(36)}`, "maple-street", openai);
+  const coach = new EnergyCoach(`interactive-${Date.now().toString(36)}`, "maple-street", openai, opik);
   const rl = createInterface({ input: process.stdin, output: process.stdout });
   console.log(`Wattson energy coach (${coach.conversationId}). Ctrl+C to quit.`);
   for (;;) {
@@ -56,4 +60,8 @@ try {
 } catch (err) {
   console.error(err);
   process.exitCode = 1;
+} finally {
+  // Traces are sent in the background; a short script exits before they are delivered
+  // unless you flush, and the project stays empty.
+  await opik.flush();
 }

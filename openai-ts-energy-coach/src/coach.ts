@@ -1,4 +1,6 @@
 import type OpenAI from "openai";
+import type { Opik } from "opik";
+import { trackOpenAI } from "opik-openai";
 import type { ChatCompletionMessageParam, ChatCompletionTool } from "openai/resources/chat/completions";
 import { appliances, estimateRunningCost, households, plans, type Window } from "./data.js";
 
@@ -64,6 +66,7 @@ export type ChatClient = Pick<OpenAI, "chat">;
 
 export interface TurnResult {
   reply: string;
+  traceId: string;
 }
 
 /** One instance per conversation; keeps the message history. */
@@ -74,15 +77,33 @@ export class EnergyCoach {
     readonly conversationId: string,
     readonly householdId: string,
     private readonly openai: ChatClient,
+    private readonly opik: Opik,
   ) {
     this.messages = [{ role: "system", content: buildSystemPrompt(householdId) }];
   }
 
   async answer(userMessage: string): Promise<TurnResult> {
     this.messages.push({ role: "user", content: userMessage });
+
+    // One trace per turn. threadId is what groups the turns of a conversation into a
+    // single row on the Threads tab; without it every turn is an unrelated trace.
+    const trace = this.opik.trace({
+      name: "coach-turn",
+      threadId: this.conversationId,
+      input: { message: userMessage },
+      metadata: { household: this.householdId },
+    });
+    // parent: trace nests each completion under this turn as an llm span (model, tokens,
+    // cost). Without a parent, trackOpenAI would open a separate thread-less trace per call.
+    const traced = trackOpenAI(this.openai, {
+      client: this.opik,
+      parent: trace,
+      generationName: "coach-completion",
+    });
+
     let reply = "";
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
-      const response = await this.openai.chat.completions.create({
+      const response = await traced.chat.completions.create({
         model: MODEL,
         messages: this.messages,
         tools,
@@ -96,10 +117,21 @@ export class EnergyCoach {
       }
       for (const call of message.tool_calls) {
         if (call.type !== "function") continue;
+        // The tool runs locally, so log it by hand as a "tool" span under the turn.
+        const span = trace.span({
+          name: call.function.name,
+          type: "tool",
+          input: { arguments: call.function.arguments },
+        });
         const result = runTool(this.householdId, call.function.name, call.function.arguments);
+        span.update({ output: { result } });
+        span.end();
         this.messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
       }
     }
-    return { reply };
+    trace.update({ output: { reply } });
+    trace.end();
+    // Pitfall: the id lives on trace.data.id, not trace.id.
+    return { reply, traceId: trace.data.id };
   }
 }
