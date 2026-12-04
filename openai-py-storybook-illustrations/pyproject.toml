@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "openai>=1.90",
+    "opik>=2.4",
     "python-dotenv>=1.0",
 ]
 
