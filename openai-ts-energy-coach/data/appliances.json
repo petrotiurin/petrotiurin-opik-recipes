@@ -1,0 +1,14 @@
+{
+  "appliances": {
+    "washing-machine": { "label": "Washing machine (40C cycle)", "kwh_per_hour": 0.6, "shiftable": true },
+    "tumble-dryer": { "label": "Condenser tumble dryer", "kwh_per_hour": 2.0, "shiftable": true },
+    "dishwasher": { "label": "Dishwasher (eco cycle)", "kwh_per_hour": 0.7, "shiftable": true },
+    "electric-oven": { "label": "Electric oven at 180C", "kwh_per_hour": 2.2, "shiftable": false },
+    "space-heater": { "label": "Portable electric heater", "kwh_per_hour": 1.5, "shiftable": false },
+    "heat-pump": { "label": "Air-source heat pump (winter average)", "kwh_per_hour": 1.1, "shiftable": false },
+    "ev-charger": { "label": "EV home charger (7 kW)", "kwh_per_hour": 7.0, "shiftable": true },
+    "led-bulb": { "label": "LED bulb (9 W)", "kwh_per_hour": 0.009, "shiftable": false },
+    "gaming-pc": { "label": "Gaming PC under load", "kwh_per_hour": 0.4, "shiftable": false },
+    "fridge-freezer": { "label": "Fridge-freezer (A-rated, averaged)", "kwh_per_hour": 0.03, "shiftable": false }
+  }
+}

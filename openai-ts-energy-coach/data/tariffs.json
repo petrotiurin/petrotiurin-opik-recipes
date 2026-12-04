@@ -1,0 +1,25 @@
+{
+  "currency": "EUR",
+  "plans": {
+    "volt-flat": {
+      "name": "Volt Flat",
+      "description": "One price all day, every day.",
+      "rates_eur_per_kwh": { "peak": 0.29, "offpeak": 0.29 },
+      "standing_charge_eur_per_day": 0.41
+    },
+    "volt-night": {
+      "name": "Volt Night Saver",
+      "description": "Cheap electricity from 23:00 to 06:00, pricier the rest of the day.",
+      "rates_eur_per_kwh": { "peak": 0.36, "offpeak": 0.11 },
+      "offpeak_window": "23:00-06:00",
+      "standing_charge_eur_per_day": 0.48
+    },
+    "volt-sun": {
+      "name": "Volt Sun Share",
+      "description": "Low price from 11:00 to 15:00 while the grid is full of solar, standard price otherwise.",
+      "rates_eur_per_kwh": { "peak": 0.31, "offpeak": 0.14 },
+      "offpeak_window": "11:00-15:00",
+      "standing_charge_eur_per_day": 0.44
+    }
+  }
+}

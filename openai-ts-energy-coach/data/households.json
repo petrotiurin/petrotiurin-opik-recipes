@@ -1,0 +1,22 @@
+{
+  "households": {
+    "maple-street": {
+      "name": "The Okafor family, 14 Maple Street",
+      "occupants": 4,
+      "home": "3-bed semi-detached, gas boiler for hot water, electric hob and oven",
+      "plan": "volt-flat",
+      "monthly_kwh": 410,
+      "appliances": ["washing-machine", "tumble-dryer", "dishwasher", "electric-oven", "fridge-freezer", "led-bulb"],
+      "notes": "Home all day on weekdays (one parent works from home). Laundry runs almost daily, usually in the afternoon."
+    },
+    "harbour-flat": {
+      "name": "Ines Varga, Flat 6 Harbour Court",
+      "occupants": 1,
+      "home": "1-bed flat, fully electric, heat pump",
+      "plan": "volt-night",
+      "monthly_kwh": 280,
+      "appliances": ["heat-pump", "ev-charger", "dishwasher", "washing-machine", "gaming-pc", "fridge-freezer"],
+      "notes": "Out 08:00-18:00 on weekdays. Owns an EV with a 55 kWh battery, charges about 3 times a week."
+    }
+  }
+}
