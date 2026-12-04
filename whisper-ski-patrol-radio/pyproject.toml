@@ -1,0 +1,15 @@
+[project]
+name = "whisper-ski-patrol-radio"
+version = "0.1.0"
+description = "Fictional ski-patrol radio logs: TTS -> speech-to-text -> structured incident list"
+requires-python = ">=3.12"
+dependencies = [
+    "openai>=1.90",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

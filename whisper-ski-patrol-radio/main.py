@@ -1,0 +1,28 @@
+"""Run both radio logs through the pipeline and print the incident lists."""
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+HERE = Path(__file__).resolve().parent
+load_dotenv(HERE / ".env", override=False)
+load_dotenv(HERE.parent / ".env", override=False)
+os.environ.pop("OPENAI_BASE_URL", None)
+
+from logs import RADIO_LOGS  # noqa: E402
+from pipeline import process_log  # noqa: E402
+
+AUDIO_DIR = HERE / "audio"
+
+
+def main() -> None:
+    for log in RADIO_LOGS:
+        result = process_log(log, AUDIO_DIR)
+        print(f"\n=== {result['log']} ===")
+        for inc in result["incidents"]:
+            print(f"[{inc['severity']:<8}] {inc['location']} -> {', '.join(inc['resources_dispatched']) or 'none'}")
+
+
+if __name__ == "__main__":
+    main()
