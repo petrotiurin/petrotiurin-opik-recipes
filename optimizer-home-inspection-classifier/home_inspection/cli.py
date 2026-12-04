@@ -1,4 +1,4 @@
-"""Command line: `baseline` scores the starting prompt."""
+"""Command line: `baseline`, `optimize` and `show-winner`."""
 
 import argparse
 
@@ -16,9 +16,22 @@ def baseline() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="inspect-classifier")
-    parser.add_subparsers(dest="command", required=True).add_parser("baseline")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("baseline", help="score the starting prompt")
+    sub.add_parser("optimize", help="run the Agent Optimizer and save the winner")
+    sub.add_parser("show-winner", help="print the score curve and the saved prompt")
     args = parser.parse_args()
-    {"baseline": baseline}[args.command]()
+    # Imported lazily so `baseline` doesn't load the optimizer.
+    if args.command == "baseline":
+        baseline()
+    elif args.command == "optimize":
+        from home_inspection.optimize import run
+
+        run()
+    else:
+        from home_inspection.optimize import show_winner
+
+        show_winner()
     # Traces are sent in the background; flush so none are lost when the process exits.
     opik.flush_tracker()
 

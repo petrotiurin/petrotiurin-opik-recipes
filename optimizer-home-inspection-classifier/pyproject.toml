@@ -6,11 +6,15 @@ requires-python = ">=3.12"
 dependencies = [
     "openai>=1.60",
     "opik==2.2.103",
+    "opik-optimizer==3.2.0",
     "python-dotenv>=1.0",
 ]
 
 [project.scripts]
 inspect-classifier = "home_inspection.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
 
 [build-system]
 requires = ["hatchling"]
