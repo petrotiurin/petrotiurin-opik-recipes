@@ -59,6 +59,9 @@ def make_card(model: str, entry: dict) -> CardRun:
         model=model,
         messages=[{"role": "user", "content": build_prompt(entry)}],
         max_tokens=400,
+        # The opik metadata key is read by OpikLogger: tags make each trace filterable by
+        # model and word in the Opik traces table.
+        metadata={"opik": {"tags": [model.split("/")[-1], entry["word"]]}},
     )
     latency = time.perf_counter() - start
     return CardRun(
