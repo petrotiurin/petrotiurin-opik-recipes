@@ -15,3 +15,8 @@ while (true) {
   if (parent === dir) break;
   dir = parent;
 }
+
+// Opik only lifts base64 media out of trace input into attachments above 256 KB of encoded text;
+// a label PNG is a few tens of KB, so lower the threshold or it stays inline as a data URL.
+// Read by the SDK when it starts, so this must run before `opik` is constructed.
+process.env.OPIK_MIN_BASE64_EMBEDDED_ATTACHMENT_SIZE ??= "1000";
