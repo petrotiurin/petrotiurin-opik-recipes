@@ -10,6 +10,7 @@ load_dotenv(HERE / ".env", override=False)
 load_dotenv(HERE.parent / ".env", override=False)
 os.environ.pop("OPENAI_BASE_URL", None)
 
+import opik  # noqa: E402
 from logs import RADIO_LOGS  # noqa: E402
 from pipeline import process_log  # noqa: E402
 
@@ -22,6 +23,8 @@ def main() -> None:
         print(f"\n=== {result['log']} ===")
         for inc in result["incidents"]:
             print(f"[{inc['severity']:<8}] {inc['location']} -> {', '.join(inc['resources_dispatched']) or 'none'}")
+    # Traces upload in the background; flush so none are lost when the script exits.
+    opik.flush_tracker()
 
 
 if __name__ == "__main__":

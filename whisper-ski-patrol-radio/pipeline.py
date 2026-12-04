@@ -3,8 +3,12 @@
 import json
 from pathlib import Path
 
+import opik
 from openai import OpenAI
+from opik import Attachment, opik_context
+from opik.integrations.openai import track_openai
 
+PROJECT = "whisper-ski-patrol-radio"
 TTS_MODEL = "gpt-4o-mini-tts"
 TRANSCRIBE_MODEL = "gpt-4o-mini-transcribe"
 EXTRACT_MODEL = "gpt-4o-mini"
@@ -24,9 +28,12 @@ Rules:
   were only requested and never confirmed, and use an empty list if none.
 """
 
-client = OpenAI()
+# track_openai wraps the client: each chat completion becomes an llm span with usage and cost.
+client = track_openai(OpenAI(), project_name=PROJECT)
 
 
+# type="tool" span per step; nested under the pipeline trace so the tree shows each stage.
+@opik.track(name="synthesize-audio", type="tool", project_name=PROJECT)
 def synthesize_audio(turns: list[tuple[str, str, str]], path: Path) -> int:
     """One TTS call per radio turn (a different voice per speaker), joined into one MP3."""
     audio = b""
@@ -39,6 +46,7 @@ def synthesize_audio(turns: list[tuple[str, str, str]], path: Path) -> int:
     return len(audio)
 
 
+@opik.track(name="transcribe", type="tool", project_name=PROJECT)
 def transcribe(path: Path) -> str:
     with path.open("rb") as f:
         return client.audio.transcriptions.create(
@@ -61,6 +69,7 @@ def parse_incidents(raw: str) -> list[dict]:
     return incidents
 
 
+@opik.track(name="extract-incidents", type="general", project_name=PROJECT)
 def extract_incidents(transcript: str) -> list[dict]:
     response = client.chat.completions.create(
         model=EXTRACT_MODEL,
@@ -73,10 +82,17 @@ def extract_incidents(transcript: str) -> list[dict]:
     return parse_incidents(response.choices[0].message.content)
 
 
+# Root span of the pipeline: one trace per radio log, with the MP3 attached.
+@opik.track(name="radio-log-pipeline", type="general", project_name=PROJECT)
 def process_log(log: dict, audio_dir: Path) -> dict:
     audio_path = audio_dir / f"{log['id']}.mp3"
     synthesize_audio(log["turns"], audio_path)
     transcript = transcribe(audio_path)
+    # Attachment: the exact audio the pipeline heard, playable in the trace panel.
+    opik_context.update_current_trace(
+        attachments=[Attachment(data=str(audio_path), file_name=audio_path.name, content_type="audio/mpeg")],
+        metadata={"log_id": log["id"]},
+    )
     return {
         "log": log["title"],
         "audio_path": str(audio_path),
