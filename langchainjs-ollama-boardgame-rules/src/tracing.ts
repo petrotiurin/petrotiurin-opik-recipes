@@ -6,14 +6,15 @@ export const PROJECT_NAME = "langchainjs-ollama-boardgame-rules";
 export const trackingDisabled = () => ["true", "1"].includes((process.env.OPIK_TRACK_DISABLE ?? "").toLowerCase());
 
 /**
- * One handler per run. Passed as a LangChain callback, it turns each chain invocation into one Opik trace
- * with a span per step (prompt, ChatOllama) in the named project.
+ * One handler per run, passed as a LangChain callback. Each chain invocation becomes one Opik trace in the named
+ * project: a tool span for the retriever, an llm span for ChatOllama (model name, tokens) and general spans between.
+ * No cost appears: Opik has no price for a local model. Nothing here needs a cloud LLM key.
  */
 export class Tracing {
   readonly handler: OpikCallbackHandler | null;
 
   constructor(projectName = PROJECT_NAME) {
-    // OpikCallbackHandler ignores OPIK_TRACK_DISABLE, so skip installing it to keep tests from logging traces.
+    // With OPIK_TRACK_DISABLE set, don't create an Opik client at all: offline tests then log nothing.
     this.handler = trackingDisabled() ? null : new OpikCallbackHandler({ projectName });
   }
 

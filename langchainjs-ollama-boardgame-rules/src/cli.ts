@@ -1,13 +1,13 @@
 import { buildChain, storeRetriever } from "./chain.js";
-import { demoQuestions } from "./questions.js";
+import { demoQuestions, diagnose, type DemoQuestion } from "./questions.js";
 import { loadRulebooks, splitRulebooks } from "./loader.js";
 import { buildStore } from "./store.js";
 import { Tracing } from "./tracing.js";
 
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
-  const questions =
-    command === "demo" ? demoQuestions.map((q) => q.question) : command === "ask" && rest.length ? [rest.join(" ")] : null;
+  const questions: DemoQuestion[] | null =
+    command === "demo" ? demoQuestions : command === "ask" && rest.length ? [{ question: rest.join(" "), expected: null }] : null;
   if (!questions) {
     console.error('Usage: npm run demo | npm run ask -- "your question"');
     process.exit(2);
@@ -15,12 +15,17 @@ async function main() {
 
   const chunks = await splitRulebooks(loadRulebooks());
   console.log(`Indexed ${chunks.length} chunks from the rulebooks.`);
-  const chain = buildChain(storeRetriever(await buildStore(chunks))).withConfig({ runName: "ask_boardgame_rules" });
+  const chain = buildChain(storeRetriever(await buildStore(chunks)));
   const tracing = new Tracing();
 
-  for (const q of questions) {
-    console.log(`\nQ: ${q}`);
-    console.log(`A: ${await chain.invoke(q, { callbacks: tracing.callbacks })}`);
+  for (const { question, expected } of questions) {
+    // The callback handler turns this invoke into one trace; metadata is attached to it for filtering in Opik.
+    const { answer, sources } = await chain.invoke(question, {
+      callbacks: tracing.callbacks,
+      metadata: { expected_chunk: expected },
+    });
+    const verdict = command === "demo" ? diagnose(expected, sources, answer) : "";
+    console.log(`\nQ: ${question}\nA: ${answer}\n   sources: ${sources.join(" | ")}${verdict ? `\n   verdict: ${verdict}` : ""}`);
   }
   // flush delivers the queued traces before the process exits.
   await tracing.flush();
