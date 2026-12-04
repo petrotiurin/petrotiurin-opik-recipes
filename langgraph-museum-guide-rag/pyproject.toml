@@ -1,0 +1,19 @@
+[project]
+name = "langgraph-museum-guide-rag"
+version = "0.1.0"
+description = "RAG over a museum gallery guide, built with LangGraph"
+requires-python = ">=3.12"
+dependencies = [
+    "langchain-core>=0.3",
+    "langchain-openai>=0.3",
+    "langgraph>=0.4",
+    "numpy>=2",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
