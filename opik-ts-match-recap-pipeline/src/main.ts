@@ -6,6 +6,7 @@ import dotenv from "dotenv";
 
 import { createOpenAiClient } from "./openai-client.js";
 import { recapMatch } from "./pipeline.js";
+import { PROJECT_NAME, createOpik, startTrace } from "./tracing.js";
 import type { Match } from "./types.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -20,9 +21,10 @@ async function main() {
     await readFile(path.join(here, "../data/matches.json"), "utf8"),
   ) as Match[];
   const llm = createOpenAiClient();
+  const opik = createOpik();
 
   for (const match of matches) {
-    const { recap, guardrail, tone } = await recapMatch(llm, match);
+    const { recap, guardrail, tone } = await recapMatch(llm, match, startTrace(opik, match));
     console.log(`\n== ${match.home.name} ${match.home.score}-${match.away.score} ${match.away.name}`);
     console.log(recap);
     console.log(
@@ -31,6 +33,11 @@ async function main() {
     );
     console.log(`tone: ${tone.tone} (${tone.score}) - ${tone.reason}`);
   }
+
+  // The SDK sends batches in the background; a short-lived script must await flush()
+  // or the process exits first and nothing reaches Opik.
+  await opik.flush();
+  console.log(`\nDone. Open the "${PROJECT_NAME}" project in Opik.`);
 }
 
 main().catch((error) => {

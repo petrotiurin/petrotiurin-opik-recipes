@@ -12,7 +12,8 @@
   },
   "dependencies": {
     "dotenv": "^16.4.5",
-    "openai": "^6.0.1"
+    "openai": "^6.0.1",
+    "opik": "2.4.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
