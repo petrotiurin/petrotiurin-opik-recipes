@@ -5,6 +5,7 @@ description = "A three-agent CrewAI crew that plans a science podcast episode fr
 requires-python = ">=3.12"
 dependencies = [
     "crewai>=1.15.17",
+    "opik==2.4.7",
     "python-dotenv>=1.0",
 ]
 
