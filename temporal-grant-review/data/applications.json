@@ -1,0 +1,32 @@
+[
+  {
+    "id": "GR-2041",
+    "applicant": "Willowbrook Tool Library",
+    "contact": "Ines Varga",
+    "registeredNonprofit": true,
+    "serviceArea": "Eastfield",
+    "requestedAmount": 8000,
+    "title": "Mobile repair cart for the Saturday tool library",
+    "summary": "We lend 600 tools a year from a church hall. We want a wheeled cart and a part-time volunteer coordinator so we can run repair clinics at the three Eastfield housing estates, where most members cannot reach the hall. Budget: cart 2,400, tool stock 3,100, volunteer training 1,500, insurance 1,000. Two estate residents' associations have written letters of support."
+  },
+  {
+    "id": "GR-2042",
+    "applicant": "Hollis Park Cinema Club",
+    "contact": "Dev Anand",
+    "registeredNonprofit": true,
+    "serviceArea": "Eastfield",
+    "requestedAmount": 4500,
+    "title": "Outdoor film nights",
+    "summary": "We would like to show films in the park on summer evenings. We have a projector idea but no venue permission yet and have not costed the screen or sound. Hopefully lots of people will come."
+  },
+  {
+    "id": "GR-2043",
+    "applicant": "Brightline Digital Ltd",
+    "contact": "Sam Ortega",
+    "registeredNonprofit": false,
+    "serviceArea": "Eastfield",
+    "requestedAmount": 12000,
+    "title": "Neighbourhood loyalty app",
+    "summary": "A for-profit startup proposing a loyalty app for local shops, with a small community discount scheme."
+  }
+]
