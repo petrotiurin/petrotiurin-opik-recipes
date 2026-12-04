@@ -1,0 +1,16 @@
+[project]
+name = "crewai-podcast-planner"
+version = "0.1.0"
+description = "A three-agent CrewAI crew that plans a science podcast episode from offline notes"
+requires-python = ">=3.12"
+dependencies = [
+    "crewai>=1.15.17",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
