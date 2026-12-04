@@ -3,7 +3,8 @@
 
 Everything the Dify UI does goes through the console API, so this script does
 the same: create the admin, install the OpenAI plugin, store the OpenAI key,
-import the gym assistant from the committed DSL, and mint a service API key.
+import the gym assistant from the committed DSL, point the app's tracing at
+Opik, and mint a service API key.
 Idempotent (each step checks first). Standard library only.
 """
 
@@ -15,6 +16,7 @@ import pathlib
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -35,6 +37,26 @@ MARKETPLACE_PLUGIN_API = "https://marketplace.dify.ai/api/v1/plugins/langgenius/
 OPENAI_PLUGIN_FALLBACK = (
     "langgenius/openai:1.0.5@51583313a5988d5dca405063831ffeeacdc1f2e95f32a8c10b4c281ceef39ebb"
 )
+
+OPIK_PROJECT = os.environ.get("OPIK_PROJECT_NAME", "dify-gym-assistant")
+
+
+def opik_settings() -> dict:
+    """Opik connection as Dify's containers must see it (not as this host sees it)."""
+    url = os.environ.get("OPIK_URL_OVERRIDE", "http://localhost:5173/api/")
+    parts = urllib.parse.urlsplit(url)
+    if parts.hostname in ("localhost", "127.0.0.1"):
+        # Dify's api/worker run in Docker: "localhost" there is the container itself.
+        # opik-host.localhost is an alias for the Docker host (see docker-compose.opik.yaml);
+        # host.docker.internal is rejected by some Opik proxies' health probe and loses traces.
+        netloc = "opik-host.localhost" + (f":{parts.port}" if parts.port else "")
+        url = urllib.parse.urlunsplit(parts._replace(netloc=netloc))
+    return {
+        "api_key": os.environ.get("OPIK_API_KEY", ""),
+        "project": OPIK_PROJECT,
+        "workspace": os.environ.get("OPIK_WORKSPACE", "default"),
+        "url": url if url.endswith("/") else url + "/",
+    }
 
 
 def log(msg: str) -> None:
@@ -176,6 +198,26 @@ def ensure_app() -> str:
     return app_id
 
 
+def ensure_opik_tracing(app_id: str) -> None:
+    cfg = opik_settings()
+    status, body = request("GET", f"{CONSOLE}/apps/{app_id}/trace-config?tracing_provider=opik")
+    already = status == 200 and body.get("tracing_provider") == "opik" and not body.get("has_not_configured")
+    # POST creates the provider config (Dify validates the key against Opik); PATCH updates it.
+    status, body = request("PATCH" if already else "POST", f"{CONSOLE}/apps/{app_id}/trace-config",
+                           body={"tracing_provider": "opik", "tracing_config": cfg})
+    if status not in (200, 201):
+        sys.exit(f"ERROR: writing the Opik trace config failed ({status}): {body}")
+    log(f"Opik trace config saved (project '{cfg['project']}', url {cfg['url']})")
+
+    # Saving the config is not enough: this toggle is the "Tracing app performance" switch,
+    # and without it Dify sends nothing to Opik.
+    status, body = request("POST", f"{CONSOLE}/apps/{app_id}/trace",
+                           body={"enabled": True, "tracing_provider": "opik"})
+    if status != 200:
+        sys.exit(f"ERROR: enabling tracing failed ({status}): {body}")
+    log("Tracing enabled for the app (provider: opik)")
+
+
 def ensure_service_key(app_id: str) -> str:
     if STATE_PATH.exists():
         state = json.loads(STATE_PATH.read_text())
@@ -199,6 +241,7 @@ def main() -> None:
     ensure_openai_plugin()
     ensure_openai_credential(openai_api_key)
     app_id = ensure_app()
+    ensure_opik_tracing(app_id)
     app_api_key = ensure_service_key(app_id)
 
     STATE_PATH.write_text(json.dumps(

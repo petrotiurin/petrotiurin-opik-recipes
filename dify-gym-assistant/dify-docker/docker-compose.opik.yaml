@@ -1,0 +1,9 @@
+# Overlay for the Opik hookup: gives the containers that send traces a *.localhost
+# alias for the Docker host. See the README gotcha about Opik's health probe.
+services:
+  api:
+    extra_hosts:
+      - "opik-host.localhost:host-gateway"
+  worker:
+    extra_hosts:
+      - "opik-host.localhost:host-gateway"

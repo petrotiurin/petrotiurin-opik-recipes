@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Ask the Iron & Bloom assistant five member questions through Dify's service
 # API (the same API a studio website widget would call), in one conversation.
+# Each turn becomes a trace in the Opik project "dify-gym-assistant".
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -43,5 +44,5 @@ for i, q in enumerate(QUESTIONS, 1):
     print(f"\nAssistant: {body['answer']}")
     print(f"  (tokens: {usage.get('prompt_tokens')} prompt / {usage.get('completion_tokens')} completion)")
 
-print("\nDone.")
+print("\nDone. Open the 'dify-gym-assistant' project in Opik to see one trace per turn.")
 PY

@@ -39,11 +39,12 @@ fi
 
 # 2. Start the stack (first run pulls ~10 images).
 echo "Starting the Dify stack..."
-docker compose -p "$PROJECT" -f "$DOCKER_DIR/docker-compose.yaml" --project-directory "$DOCKER_DIR" up -d
+docker compose -p "$PROJECT" -f "$DOCKER_DIR/docker-compose.yaml" -f "$DOCKER_DIR/docker-compose.opik.yaml" \
+  --project-directory "$DOCKER_DIR" up -d
 
 # 3. Configure everything through the console API.
 DIFY_URL="http://localhost:$DIFY_PORT" python3 "$HERE/configure_dify.py"
 
 echo ""
 echo "Dify UI:  http://localhost:$DIFY_PORT  (login: admin@ironbloom.example / IronBloomDemo2026)"
-echo "Teardown: docker compose -p $PROJECT -f dify-docker/docker-compose.yaml --project-directory dify-docker down -v"
+echo "Teardown: docker compose -p $PROJECT -f dify-docker/docker-compose.yaml -f dify-docker/docker-compose.opik.yaml --project-directory dify-docker down -v"
