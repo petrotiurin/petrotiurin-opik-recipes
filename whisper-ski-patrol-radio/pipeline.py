@@ -1,5 +1,6 @@
 """Radio log -> audio (TTS) -> transcript (speech-to-text) -> structured incident list."""
 
+import functools
 import json
 from pathlib import Path
 
@@ -28,8 +29,13 @@ Rules:
   were only requested and never confirmed, and use an empty list if none.
 """
 
-# track_openai wraps the client: each chat completion becomes an llm span with usage and cost.
-client = track_openai(OpenAI(), project_name=PROJECT)
+
+
+@functools.cache
+def get_client() -> OpenAI:
+    # track_openai wraps the client: every completion and TTS call becomes an llm span
+    # with token usage and cost under the active pipeline trace.
+    return track_openai(OpenAI(), project_name=PROJECT)
 
 
 # type="tool" span per step; nested under the pipeline trace so the tree shows each stage.
@@ -38,7 +44,7 @@ def synthesize_audio(turns: list[tuple[str, str, str]], path: Path) -> int:
     """One TTS call per radio turn (a different voice per speaker), joined into one MP3."""
     audio = b""
     for _speaker, voice, text in turns:
-        audio += client.audio.speech.create(
+        audio += get_client().audio.speech.create(
             model=TTS_MODEL, voice=voice, input=text, response_format="mp3"
         ).content
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,7 +55,7 @@ def synthesize_audio(turns: list[tuple[str, str, str]], path: Path) -> int:
 @opik.track(name="transcribe", type="tool", project_name=PROJECT)
 def transcribe(path: Path) -> str:
     with path.open("rb") as f:
-        return client.audio.transcriptions.create(
+        return get_client().audio.transcriptions.create(
             model=TRANSCRIBE_MODEL, file=f, response_format="text"
         )
 
@@ -71,7 +77,7 @@ def parse_incidents(raw: str) -> list[dict]:
 
 @opik.track(name="extract-incidents", type="general", project_name=PROJECT)
 def extract_incidents(transcript: str) -> list[dict]:
-    response = client.chat.completions.create(
+    response = get_client().chat.completions.create(
         model=EXTRACT_MODEL,
         messages=[
             {"role": "system", "content": EXTRACT_PROMPT},
