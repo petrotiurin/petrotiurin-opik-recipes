@@ -68,3 +68,22 @@ def compile_metric(example: dspy.Example, prediction, trace=None) -> bool:
     return verdict_correct(
         {"label": example.label, "passage": example.passage}, prediction.verdict
     )
+
+
+# Quality bar for the Opik test suite, checked by an LLM judge per item.
+GLOBAL_ASSERTIONS = [
+    "The verdict is exactly one line of the form '<LABEL> | passage: <ID>', "
+    "where LABEL is SUPPORTED, REFUTED or NOT ENOUGH INFO and ID is an "
+    "almanac passage id such as GEO-1, or the word none",
+    "The verdict contains no explanation or extra words beyond that line",
+]
+
+
+def item_assertions(gold: dict) -> list[str]:
+    """Per-claim assertions pinning the gold label and cited passage."""
+    cited = (
+        "cites no passage (passage: none)"
+        if gold["passage"] == "none"
+        else f"cites passage {gold['passage']}"
+    )
+    return [f"The verdict label is {gold['label']} and it {cited}"]

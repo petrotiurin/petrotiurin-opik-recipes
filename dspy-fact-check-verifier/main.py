@@ -16,8 +16,9 @@ import dspy
 import opik
 from opik.integrations.dspy.callback import OpikCallback
 
-from verifier import (build_program, compile_metric, load_claims,
-                      make_examples, verdict_correct, load_almanac)
+from verifier import (build_program, compile_metric, item_assertions,
+                      load_almanac, load_claims, make_examples,
+                      GLOBAL_ASSERTIONS)
 
 # Secrets come from the nearest .env up the tree; already-set vars win.
 dotenv.load_dotenv(pathlib.Path(__file__).parents[1] / ".env", override=False)
@@ -33,27 +34,71 @@ dspy.configure(
 )
 
 
-def accuracy(program: dspy.Module, rows: list[dict]) -> float:
+def make_task(program: dspy.Module):
+    """Wrap a DSPy program as a run_tests task."""
     almanac = load_almanac()
-    hits = sum(
-        verdict_correct(row, program(almanac=almanac, claim=row["claim"]).verdict)
-        for row in rows
+
+    def task(item: dict) -> dict:
+        prediction = program(almanac=almanac, claim=item["claim"])
+        return {"input": {"claim": item["claim"]}, "output": prediction.verdict}
+
+    return task
+
+
+def run_suite(suite, program, name: str, compiled: bool):
+    # run_tests runs the task per item, then an LLM judge checks every
+    # assertion; this creates one experiment per call, listed under the suite.
+    return opik.run_tests(
+        test_suite=suite,
+        task=make_task(program),
+        experiment_name=name,
+        experiment_config={"program": "ChainOfThought(VerifyClaim)",
+                           "compiled": compiled, "model": MODEL},
+        worker_threads=4,
+        generate_report=False,
     )
-    return hits / len(rows)
 
 
 def main() -> None:
     claims = load_claims()
-    program = build_program()
-    print(f"uncompiled: {accuracy(program, claims['test']):.0%} correct verdicts")
+    client = opik.Opik()
 
+    # The suite holds the quality bar: global assertions apply to every item,
+    # item assertions pin the gold label and passage. runs_per_item=3 with
+    # pass_threshold=2 absorbs judge flakiness (an item passes on 2 of 3 runs).
+    suite = client.get_or_create_test_suite(
+        name=PROJECT_NAME,
+        project_name=PROJECT_NAME,
+        global_assertions=GLOBAL_ASSERTIONS,
+        global_execution_policy={"runs_per_item": 3, "pass_threshold": 2},
+    )
+    suite.insert([
+        {"data": {"claim": row["claim"]}, "assertions": item_assertions(row)}
+        for row in claims["test"]
+    ])
+
+    program = build_program()
+    print("Running the suite against the uncompiled program...")
+    before = run_suite(suite, program, "uncompiled", compiled=False)
+
+    print("Compiling with BootstrapFewShot...")
     optimizer = dspy.BootstrapFewShot(
         metric=compile_metric, max_bootstrapped_demos=6, max_labeled_demos=6,
         max_rounds=1,
     )
     compiled = optimizer.compile(program, trainset=make_examples(claims["train"]))
-    print(f"compiled:   {accuracy(compiled, claims['test']):.0%} correct verdicts")
-    # Traces are sent in the background; flush so none are lost at exit.
+
+    print("Running the same suite against the compiled program...")
+    after = run_suite(suite, compiled, "compiled", compiled=True)
+
+    for name, result in [("uncompiled", before), ("compiled  ", after)]:
+        print(f"{name}: {result.pass_rate:.0%} pass rate "
+              f"({result.items_passed}/{result.items_total} items passed)")
+    if after.experiment_url:
+        print(f"View the runs: {after.experiment_url}")
+
+    # Traces and experiment items are sent in the background; flush so none
+    # are lost at exit.
     opik.flush_tracker()
 
 
