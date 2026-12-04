@@ -1,6 +1,8 @@
 // Runs four scripted guest requests through the reservation assistant.
 import "./env.ts";
+import { VoltAgent } from "@voltagent/core";
 import { createReservationAgent } from "./agent.ts";
+import { observability, PROJECT_NAME } from "./observability.ts";
 
 // Don't inherit a local LLM proxy from the build machine.
 delete process.env.OPENAI_BASE_URL;
@@ -20,6 +22,10 @@ if (!process.env.OPENAI_API_KEY) {
 
 const agent = createReservationAgent();
 
+// Registering the agent on a VoltAgent instance hands it the Opik-wired
+// observability; without it no spans are exported. No `server` option: stays a script.
+new VoltAgent({ agents: { agent }, observability });
+
 const REQUESTS = [
   // 1. Availability only: one check_availability call.
   "What dinner times does Fennel & Flame have on December 12th for a party of 4?",
@@ -37,4 +43,8 @@ for (const [i, request] of REQUESTS.entries()) {
   const result = await agent.generateText(request);
   console.log(`Assistant: ${result.text}`);
 }
+
+// Flush the batch span processor, otherwise the last spans die with the process.
+await observability.shutdown();
+console.log(`\nDone. Open the "${PROJECT_NAME}" project in Opik to see the traces.`);
 process.exit(0);
