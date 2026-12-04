@@ -3,7 +3,7 @@ import type { Document } from "@langchain/core/documents";
 import type { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { StringOutputParser } from "@langchain/core/output_parsers";
 import { ChatPromptTemplate } from "@langchain/core/prompts";
-import { RunnableLambda, RunnableSequence } from "@langchain/core/runnables";
+import { RunnableLambda, RunnableSequence, type Runnable } from "@langchain/core/runnables";
 import { settings } from "./config.js";
 import type { Store } from "./store.js";
 
@@ -29,17 +29,17 @@ export function makeModel(): BaseChatModel {
   return new ChatOllama({ baseUrl: settings.ollamaBaseUrl, model: settings.chatModel, temperature: 0 });
 }
 
-export type Retriever = (question: string) => Promise<Document[]>;
+export type Retriever = Runnable<string, Document[]>;
 
 export function storeRetriever(store: Store, k = settings.topK): Retriever {
-  return (question) => store.similaritySearch(question, k);
+  return store.asRetriever(k);
 }
 
 /** question -> retrieve excerpts -> prompt -> local chat model -> plain string. */
 export function buildChain(retrieve: Retriever, model: BaseChatModel = makeModel()) {
   return RunnableSequence.from([
     {
-      context: RunnableLambda.from(retrieve).pipe(RunnableLambda.from(formatContext)),
+      context: retrieve.pipe(RunnableLambda.from(formatContext)),
       question: (q: string) => q,
     },
     PROMPT,
