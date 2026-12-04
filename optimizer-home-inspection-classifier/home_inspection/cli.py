@@ -2,6 +2,8 @@
 
 import argparse
 
+import opik
+
 from home_inspection.classifier import BASELINE_SYSTEM, evaluate
 
 
@@ -17,6 +19,8 @@ def main() -> None:
     parser.add_subparsers(dest="command", required=True).add_parser("baseline")
     args = parser.parse_args()
     {"baseline": baseline}[args.command]()
+    # Traces are sent in the background; flush so none are lost when the process exits.
+    opik.flush_tracker()
 
 
 if __name__ == "__main__":

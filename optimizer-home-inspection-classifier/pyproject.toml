@@ -1,10 +1,11 @@
 [project]
 name = "optimizer-home-inspection-classifier"
 version = "0.1.0"
-description = "Classify home-inspection findings from inspector notes"
+description = "Classify home-inspection findings from inspector notes, then let Opik's Agent Optimizer rewrite the prompt"
 requires-python = ">=3.12"
 dependencies = [
     "openai>=1.60",
+    "opik==2.2.103",
     "python-dotenv>=1.0",
 ]
 
