@@ -1,13 +1,20 @@
 import { config } from "dotenv";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { run, withTrace } from "@openai/agents";
+import { run, setTraceProcessors, withTrace } from "@openai/agents";
+import { Opik } from "opik";
+import { OpikAgentsProcessor } from "./opikProcessor.js";
 import type { AgentInputItem } from "@openai/agents";
 import { triageAgent } from "./agents.js";
 
 // Load the nearest .env (this folder, then the repo root) without overriding the shell.
 const here = dirname(fileURLToPath(import.meta.url));
 for (const p of [resolve(here, "../.env"), resolve(here, "../../.env")]) config({ path: p, override: false });
+
+// Opik settings (URL, workspace, API key) come from the environment; the project is set here.
+// setTraceProcessors replaces the SDK's default exporter, so traces go to Opik instead of OpenAI.
+const opik = new Opik({ projectName: "openai-agents-ts-campus-services" });
+setTraceProcessors([new OpikAgentsProcessor(opik)]);
 
 interface Turn {
   user: string;
@@ -46,7 +53,10 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  // Flush before exit: the Opik client batches in the background and the script would drop the tail.
+  .finally(() => opik.flush())
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
