@@ -25,10 +25,11 @@ export const client = new Anthropic();
 
 /**
  * Answer one manual question with mandatory quoted citations.
- * track() makes each call a trace named answer_question, with the llm span nested inside.
+ * track() makes each call a trace named answer_question. Its type is "general" (the default is
+ * "llm"), so the wrapper is not counted as a second, cost-less llm span beside the real one.
  */
 export const answerQuestion = track(
-  { name: "answer_question", projectName: PROJECT_NAME },
+  { name: "answer_question", type: "general", projectName: PROJECT_NAME },
   async (question: string): Promise<string> => {
     const params = {
       model: MODEL,
