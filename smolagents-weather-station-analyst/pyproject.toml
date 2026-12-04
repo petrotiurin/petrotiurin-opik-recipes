@@ -5,6 +5,9 @@ description = "smolagents CodeAgent that answers questions about a weather-stati
 requires-python = ">=3.12"
 dependencies = [
     "openai>=1.0",
+    "openinference-instrumentation-smolagents>=0.1.20",
+    "opentelemetry-exporter-otlp-proto-http>=1.30",
+    "opentelemetry-sdk>=1.30",
     "pandas>=2.2",
     "python-dotenv>=1.0",
     "smolagents[openai]>=1.20",
@@ -12,3 +15,7 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

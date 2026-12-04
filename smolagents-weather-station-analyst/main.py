@@ -1,4 +1,4 @@
-"""A smolagents CodeAgent that answers questions about a weather-station CSV.
+"""A smolagents CodeAgent that answers questions about a weather-station CSV, traced to Opik.
 
 The agent writes and runs pandas code locally. The CSV has three planted
 problems (a missing day, a stuck wind sensor, a -999 pressure sentinel).
@@ -14,6 +14,11 @@ CSV_PATH = Path(__file__).parent / "data" / "kestrel_ridge_2025.csv"
 # Keys come from the repo-root .env (or a local one); never override the shell.
 load_dotenv(override=False)
 load_dotenv(Path(__file__).parent.parent / ".env", override=False)
+
+from tracing import setup_tracing  # noqa: E402
+
+# Must run before the agent is built so the instrumentor can patch smolagents.
+provider = setup_tracing(PROJECT_NAME)
 
 from smolagents import CodeAgent, OpenAIServerModel  # noqa: E402
 
@@ -52,6 +57,9 @@ def main() -> None:
         print(f"\n{'=' * 72}\nQuestion {i}: {question}\n{'=' * 72}")
         answer = agent.run(BRIEFING + "\nQuestion: " + question)
         print(f"\nAnswer {i}: {answer}")
+    if provider:
+        # Flush and close the exporter so the final spans reach Opik before exit.
+        provider.shutdown()
     print("\nGround truth planted in the CSV:", ground_truth(load(CSV_PATH)))
 
 
