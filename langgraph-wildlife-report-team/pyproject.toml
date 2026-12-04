@@ -1,0 +1,18 @@
+[project]
+name = "langgraph-wildlife-report-team"
+version = "0.1.0"
+description = "A planner, researcher and writer team in LangGraph that writes a seasonal wildlife report from ranger field notes"
+requires-python = ">=3.12"
+dependencies = [
+    "langchain-core>=0.3",
+    "langchain-openai>=0.3",
+    "langgraph>=0.4",
+    "python-dotenv>=1.0",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
