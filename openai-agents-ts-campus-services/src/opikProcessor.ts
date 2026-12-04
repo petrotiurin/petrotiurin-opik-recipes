@@ -23,6 +23,29 @@ const parseJson = (s: unknown): unknown => {
   }
 };
 
+function lastText(output: unknown): string | undefined {
+  if (!Array.isArray(output)) return undefined;
+  for (const item of [...output].reverse()) {
+    const c = item?.content;
+    if (Array.isArray(c)) {
+      const t = c.find((x: any) => typeof x?.text === "string");
+      if (t) return t.text;
+    } else if (typeof c === "string") return c;
+  }
+  return undefined;
+}
+
+export function lastUserText(messages: unknown): string | undefined {
+  if (typeof messages === "string") return messages;
+  if (!Array.isArray(messages)) return undefined;
+  for (const m of [...messages].reverse()) {
+    if (m?.role !== "user") continue;
+    if (typeof m.content === "string") return m.content;
+    if (Array.isArray(m.content)) return m.content.map((x: any) => x?.text ?? "").join("");
+  }
+  return undefined;
+}
+
 /** Translate one Agents SDK span payload into the Opik span fields we log. */
 export function mapSpanData(data: any): MappedSpan {
   switch (data.type) {
@@ -87,6 +110,8 @@ export function mapSpanData(data: any): MappedSpan {
  */
 export class OpikAgentsProcessor implements TracingProcessor {
   private traces = new Map<string, OpikTrace>();
+  private finished = new Map<string, OpikTrace>();
+  private hasInput = new Set<string>();
   private spans = new Map<string, OpikSpan>();
 
   // The client sends to the project named here; every trace lands in it.
@@ -94,11 +119,17 @@ export class OpikAgentsProcessor implements TracingProcessor {
 
   async onTraceStart(trace: Trace): Promise<void> {
     // One Opik trace per Agents trace (one per student turn).
-    this.traces.set(trace.traceId, this.client.trace({ name: trace.name, startTime: new Date() }));
+    // groupId becomes threadId: turns sharing it are grouped into one conversation in the Threads tab.
+    this.traces.set(
+      trace.traceId,
+      this.client.trace({ name: trace.name, startTime: new Date(), threadId: trace.groupId ?? undefined }),
+    );
   }
 
   async onTraceEnd(trace: Trace): Promise<void> {
-    this.traces.get(trace.traceId)?.end();
+    const t = this.traces.get(trace.traceId);
+    t?.end();
+    if (t) this.finished.set(trace.traceId, t);
     this.traces.delete(trace.traceId);
   }
 
@@ -127,6 +158,27 @@ export class OpikAgentsProcessor implements TracingProcessor {
       })
       .end();
     this.spans.delete(span.spanId);
+
+    // Fill the trace's input/output columns from the LLM calls (first user message in, last answer out).
+    const t = this.traces.get(span.traceId);
+    if (t && m.type === "llm") {
+      const update: { input?: Record<string, unknown>; output?: Record<string, unknown> } = {};
+      const text = lastText(m.output?.output);
+      if (text) update.output = { answer: text };
+      if (!this.hasInput.has(span.traceId)) {
+        const q = lastUserText(m.input?.messages);
+        if (q) {
+          update.input = { question: q };
+          this.hasInput.add(span.traceId);
+        }
+      }
+      t.update(update);
+    }
+  }
+
+  /** Attach a feedback score to a finished Agents trace (shows in the trace's Feedback scores column). */
+  score(agentsTraceId: string, s: { name: string; value: number; reason?: string }): void {
+    (this.finished.get(agentsTraceId) ?? this.traces.get(agentsTraceId))?.score(s);
   }
 
   async shutdown(): Promise<void> {

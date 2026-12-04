@@ -14,7 +14,8 @@ for (const p of [resolve(here, "../.env"), resolve(here, "../../.env")]) config(
 // Opik settings (URL, workspace, API key) come from the environment; the project is set here.
 // setTraceProcessors replaces the SDK's default exporter, so traces go to Opik instead of OpenAI.
 const opik = new Opik({ projectName: "openai-agents-ts-campus-services" });
-setTraceProcessors([new OpikAgentsProcessor(opik)]);
+const processor = new OpikAgentsProcessor(opik);
+setTraceProcessors([processor]);
 
 interface Turn {
   user: string;
@@ -44,10 +45,23 @@ async function main() {
     let history: AgentInputItem[] = [];
     for (const turn of turns) {
       console.log(`\nStudent: ${turn.user}`);
-      const result = await withTrace("Campus services turn", () =>
-        run(triageAgent, [...history, { role: "user", content: turn.user }]),
+      // groupId is the thread id: both turns of a conversation land in one Opik thread.
+      const { result, traceId } = await withTrace(
+        "Campus services turn",
+        async (t) => ({
+          result: await run(triageAgent, [...history, { role: "user", content: turn.user }]),
+          traceId: t.traceId,
+        }),
+        { groupId: threadId },
       );
-      console.log(`${result.lastAgent?.name ?? "?"}: ${result.finalOutput}`);
+      const actual = result.lastAgent?.name ?? "?";
+      // Feedback score on the turn's trace: did the right desk end up answering?
+      processor.score(traceId, {
+        name: "routed_to_expected_desk",
+        value: actual === turn.expectedAgent ? 1 : 0,
+        reason: `expected ${turn.expectedAgent}, got ${actual}`,
+      });
+      console.log(`${actual}: ${result.finalOutput}`);
       history = result.history;
     }
   }
