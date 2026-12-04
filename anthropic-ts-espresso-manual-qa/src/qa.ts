@@ -1,6 +1,8 @@
 import "./env.js";
 import Anthropic from "@anthropic-ai/sdk";
+import { track } from "opik";
 import { MANUAL } from "./manual.js";
+import { PROJECT_NAME, logLlmSpan } from "./tracing.js";
 
 export const MODEL = "claude-haiku-4-5";
 
@@ -21,14 +23,29 @@ ${MANUAL}
 
 export const client = new Anthropic();
 
-/** Answer one manual question with mandatory quoted citations. */
-export async function answerQuestion(question: string): Promise<string> {
-  const response = await client.messages.create({
-    model: MODEL,
-    max_tokens: 1024,
-    system: SYSTEM_PROMPT,
-    messages: [{ role: "user", content: question }],
-  });
-  const block = response.content[0];
-  return block?.type === "text" ? block.text : "";
-}
+/**
+ * Answer one manual question with mandatory quoted citations.
+ * track() makes each call a trace named answer_question, with the llm span nested inside.
+ */
+export const answerQuestion = track(
+  { name: "answer_question", projectName: PROJECT_NAME },
+  async (question: string): Promise<string> => {
+    const params = {
+      model: MODEL,
+      max_tokens: 1024,
+      system: SYSTEM_PROMPT,
+      messages: [{ role: "user" as const, content: question }],
+    };
+    const response = await client.messages.create(params);
+    const block = response.content[0];
+    const text = block?.type === "text" ? block.text : "";
+    logLlmSpan({
+      model: MODEL,
+      input: { question },
+      output: { text },
+      inputTokens: response.usage.input_tokens,
+      outputTokens: response.usage.output_tokens,
+    });
+    return text;
+  },
+) as (question: string) => Promise<string>;
