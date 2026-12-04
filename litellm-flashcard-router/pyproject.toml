@@ -1,0 +1,16 @@
+[project]
+name = "litellm-flashcard-router"
+version = "0.1.0"
+description = "Send the same flashcard prompts to OpenAI and Anthropic through LiteLLM and compare cost and latency"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "litellm>=1.79",
+    "python-dotenv>=1.2.3",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
