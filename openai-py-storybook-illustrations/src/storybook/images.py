@@ -1,4 +1,4 @@
-"""Generate one page illustration with gpt-image-1 at its cheapest settings."""
+"""Generate one page illustration with gpt-image-2 at its cheapest settings."""
 
 import base64
 from pathlib import Path
@@ -7,7 +7,7 @@ import opik
 from openai import OpenAI
 from opik import opik_context
 
-MODEL = "gpt-image-1"
+MODEL = "gpt-image-2"
 SIZE = "1024x1024"
 QUALITY = "low"
 
